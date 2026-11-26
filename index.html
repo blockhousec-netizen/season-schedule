@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Season Schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain shop-floor SOP, nothing to think about
+   IDEA: the season calendar slid into a plastic sleeve on the grow-room door
+   PICTURE: the calendar itself, two A4 landscape pages (weeks 1–4, weeks 5–9)
+   COLOUR and TYPE: white paper, near-black ink, BH deep green #0F7A3D; Sarabun for Thai + English
+   LAYOUT: controls on screen only; every job has a tick box, English over Thai */
+:root{color-scheme:light;--ink:#141414;--mute:#5d6660;--line:#cfd6d1;--g:#0F7A3D;--gl:#e7f3ec;--red:#b42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#eef1ef;color:var(--ink);font:15px/1.4 Sarabun,system-ui,sans-serif;overflow-x:clip}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}
+.bar h1{font-size:22px;margin:0 auto 0 0;line-height:1.1}
+.bar label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+select,input{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px}
+.hint{flex-basis:100%;font-size:13px;color:var(--mute);margin:0}
+.wrap{overflow-x:auto;padding:18px 12px}
+.page{background:#fff;width:297mm;min-height:210mm;margin:0 auto 18px;padding:7mm;box-shadow:0 1px 5px rgba(0,0,0,.12);display:flex;flex-direction:column}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2.5px solid var(--g);padding-bottom:4px;margin-bottom:5px}
+.head h2{margin:0;font-size:22px;line-height:1.05}
+.head h2 small{font-size:14px;color:var(--mute);font-weight:600}
+.head .meta{font-size:11.5px;color:var(--mute);text-align:right;line-height:1.3}
+.cg{flex:1;display:grid;grid-template-columns:22mm repeat(7,minmax(0,1fr));border-top:1px solid var(--ink);border-left:1px solid var(--ink)}
+.cg>div{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:2px 3px}
+.wl{background:var(--g);color:#fff;font-weight:800;font-size:11px;line-height:1.2;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.wl big{display:block;font-size:22px;line-height:1;margin:2px 0}
+.wl span{font-weight:600;font-size:10px}
+.c.today{background:#fff7d6}
+.c.off{background:#f3f3f3}
+.top{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:12px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.top i{font-style:normal;color:var(--mute);font-weight:600;font-size:10.5px}
+.j{display:flex;gap:4px;align-items:flex-start;margin:0 0 2.5px;line-height:1.15}
+.box{flex:none;width:9px;height:9px;border:1.3px solid var(--ink);border-radius:2px;margin-top:2px}
+.j b{display:block;font-size:10px;font-weight:600}
+.j em{display:block;font-style:normal;font-size:9.5px;color:#3d4842}
+.j.key b{color:var(--g);font-weight:800}
+.j.hv b{color:var(--red);font-weight:800}
+.rules{margin-top:5px;border:1.5px solid var(--g);background:var(--gl);border-radius:6px;padding:4px 8px;font-size:10.5px;line-height:1.35;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.rules b{color:var(--g)}
+.foot{font-size:9.5px;color:var(--mute);margin-top:3px}
+@page{size:A4 landscape;margin:0}
+@media print{
+  body{background:#fff}
+  .bar{display:none!important}
+  .wrap{padding:0;overflow:visible}
+  .page{box-shadow:none;margin:0;width:297mm;height:210mm;overflow:hidden;break-after:page}
+  .page:last-child{break-after:auto}
+  .c.today{background:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media(max-width:600px){.bar h1{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Season Schedule</h1>
+  <label>Room<select id="room"><option>F1</option><option>F2</option><option>F3</option><option>F4</option></select></label>
+  <label>Flower day 1 (flip date)<input type="date" id="start"></label>
+  <p class="hint">Prints as 2 A4 landscape pages (weeks 1–4 and weeks 5–9). Pick the room and day 1, then press Ctrl+P (Mac: ⌘P). Set margins to "None" or "Default" if asked. Today is highlighted on screen only.</p>
+</div>
+<div class="wrap" id="out"></div>
+
+<script>
+{
+const ROOMS={F1:{type:'12',lights:23},F2:{type:'12',lights:23},F3:{type:'34',lights:23},F4:{type:'34',lights:31}};
+const PPFD=[800,875,950,1050,1100,1100,1000,800,600];
+const CO2=[1000,1075,1150,1250,1300,1300,1200,1000,800];
+const LAST=60;
+// Minimum dimmer setting by flower day
+const DIM={'12':{1:'290 W',4:'300 W',7:'310 W',9:'320 W',11:'340 W',13:'380 W',15:'430 W',19:'460 W',23:'500 W',25:'530 W',27:'550 W',30:'580 W',33:'600 W (100%)'},
+           '34':{1:'20%',4:'25%',7:'30%',9:'35%',11:'40%',13:'45%',15:'50%',18:'55%',21:'60%',24:'65%',26:'70%',29:'80%',31:'85%',33:'90%',35:'95%',37:'100%'}};
+const T={
+ DR:['Check all drippers','เช็คหัวน้ำหยดทุกจุด'],
+ LP:['Deleaf / lollipop','ตัดใบ / ลอลลิป็อป'],
+ DL:['Deleaf','ตัดใบ'],
+ S1:['Spray: Th, PM, kelp, stack, IPM','ฉีดพ่น'],
+ S2:['Spray: kelp, stack, Captain BS','ฉีดพ่น'],
+ S3:['Spray: kelp, stack, IPM','ฉีดพ่น'],
+ SU:['Spray: Su','ฉีดพ่น'],
+ RW:['Spray rockwool: MB','ฉีด MB ที่ร็อควูล'],
+ F2:['Big fans #2 on','เปิดพัดลมใหญ่ #2'],
+ F3:['Big fans #3 on','เปิดพัดลมใหญ่ #3'],
+ HO:['HOCl fog','พ่นหมอก HOCl'],
+ LC:['Check light colour','เช็คสีไฟ'],
+ FA:['Feed: Fulvic + Humic, Amino, Chitosan, Bacillus, Silica, Glycine','เติมในน้ำปุ๋ย'],
+ FB:['Feed: Fulvic, Amino, Stack, Silica, Glycine','เติมในน้ำปุ๋ย'],
+ FC:['Feed: Fulvic, Amino, Silica, Glycine','เติมในน้ำปุ๋ย'],
+ TW:['Top water with nutrients','รดน้ำผสมปุ๋ยจากด้านบน'],
+ HM:['Herm check','เช็คต้นกะเทย'],
+ UC:['Under-canopy lights 100%','ไฟใต้พุ่ม 100%'],
+ BL:['Switch feed to BLOOM','เปลี่ยนปุ๋ยเป็น BLOOM'],
+ CD:['Managers confirm defoliation','ผู้จัดการยืนยันการตัดใบ'],
+ ST:['Side trellis','ขึงตาข่ายด้านข้าง'],
+ CK:['Check room: ready to start Cake?','เช็คว่าพร้อมเริ่ม Cake หรือยัง'],
+ H1:['Check for WPFF harvest','เช็คว่าพร้อมเก็บ WPFF หรือยัง',1],
+ HC:['Do the harvest checklist','ทำเช็คลิสต์ก่อนเก็บเกี่ยว',1],
+ H2:['Flower harvest: target date','วันเป้าหมายเก็บเกี่ยวดอก',1]
+};
+// Day -> job codes. "LC" is F3/F4 only, "UC" is F1/F2 only.
+const DAYS={1:'DR',2:'LP S1',3:'F2 HO LC',6:'S1 LC',7:'FA',8:'HO DR',10:'LP LC',13:'HO LC',14:'SU FB',15:'TW HM DR',16:'F3 HM',17:'RW LC',18:'UC HO',20:'BL LC',21:'LP FA',22:'CD ST DR',23:'S2',24:'HO LC',27:'LC',28:'S3 FB',29:'TW HO DR',31:'RW LC',32:'S3',34:'DL HO LC',35:'FA',36:'DR',38:'LC',39:'HO',41:'DL LC',42:'CK FC',43:'TW DR',44:'HO',45:'LC',48:'DL LC',49:'HO FC',50:'DR',52:'LC',53:'H1 HC',60:'H2'};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function dayDate(start,n){const d=new Date(start+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n-1);return d}
+const fmt=d=>WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MON[d.getUTCMonth()];
+const fmtY=d=>d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear();
+function todayISO(){const d=new Date();return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())).toISOString().slice(0,10)}
+
+function jobs(room,n){
+  const type=ROOMS[room].type,w=Math.ceil(n/7),out=[];
+  if((n-1)%7===0)out.push({k:1,en:'PPFD every light → '+PPFD[w-1]+' · CO₂ '+CO2[w-1],th:'วัด PPFD ทุกดวง → '+PPFD[w-1]+' · ตั้ง CO₂ '+CO2[w-1]});
+  if(DIM[type][n])out.push({k:1,en:'Dimmer at least '+DIM[type][n],th:'ดิมเมอร์อย่างน้อย '+DIM[type][n]});
+  (DAYS[n]||'').split(' ').filter(Boolean).forEach(c=>{
+    if(c==='LC'&&type!=='34')return;
+    if(c==='UC'&&type!=='12')return;
+    out.push({en:T[c][0],th:T[c][1],h:T[c][2]});
+  });
+  return out.sort((a,b)=>(b.h||0)-(a.h||0));
+}
+
+const RULES=`<div class="rules">
+<div><b>PPFD rules</b> (first day of every week): measure at the top of the canopy under every light. Too low → lower the light; already at 50 cm above the tops → turn the dimmer up. Too high → raise the light. Weeks 1–6: never set the dimmer below the number on the calendar. Weeks 7–9: turn the dimmer down to hit the lower target. Get within ±50. Can't reach target at full dimmer → tell the managers.</div>
+<div><b>กฎ PPFD</b> (วันแรกของทุกสัปดาห์): วัดที่ยอดพุ่มใต้ไฟทุกดวง ค่าต่ำไป → ลดไฟลง ถ้าไฟอยู่ 50 ซม. จากยอดแล้ว → เพิ่มดิมเมอร์ ค่าสูงไป → ยกไฟขึ้น สัปดาห์ 1–6 ห้ามตั้งดิมเมอร์ต่ำกว่าตัวเลขในตาราง สัปดาห์ 7–9 ลดดิมเมอร์ให้ได้เป้าหมาย ให้ได้ ±50 ถ้าเปิดดิมเมอร์เต็มแล้วยังไม่ถึง → แจ้งผู้จัดการ</div>
+</div>`;
+
+function page(room,start,w1,w2,pg){
+  const today=todayISO();let g='';
+  for(let w=w1;w<=w2;w++){
+    g+=`<div class="wl">Week ${w}<span>สัปดาห์ ${w}</span><big>${PPFD[w-1]}</big>PPFD<span>CO₂ ${CO2[w-1]}</span></div>`;
+    for(let i=0;i<7;i++){
+      const n=(w-1)*7+i+1;
+      if(n>LAST){g+='<div class="c off"></div>';continue}
+      const d=dayDate(start,n),iso=d.toISOString().slice(0,10);
+      const js=jobs(room,n).map(j=>`<div class="j${j.k?' key':''}${j.h?' hv':''}"><span class="box"></span><div><b>${esc(j.en)}</b><em>${esc(j.th)}</em></div></div>`).join('');
+      g+=`<div class="c${iso===today?' today':''}"><div class="top">Day ${n}<i>${fmt(d)}</i></div>${js}</div>`;
+    }
+  }
+  return `<section class="page"><div class="head"><h2>Flower Room ${room} · ห้องดอก ${room} <small>— weeks ${w1}–${w2} · page ${pg} of 2</small></h2>
+  <div class="meta">Day 1: <b>${fmtY(dayDate(start,1))}</b> · WPFF check ${fmt(dayDate(start,53))} · flower harvest target ${fmt(dayDate(start,60))}<br>Tick ☐ each job when done · ทำเสร็จแล้วติ๊ก ☐</div></div>
+  <div class="cg" style="grid-template-rows:repeat(${w2-w1+1},auto)">${g}</div>
+  ${pg===2?RULES+'<div class="foot">PPFD and CO₂ targets: CropSalt LED environmental guide. Green = lights and CO₂. Red = harvest.</div>':'<div class="foot">Green = lights and CO₂ (PPFD rules on page 2 · กฎ PPFD อยู่หน้า 2)</div>'}</section>`;
+}
+
+const DEF={F1:'2026-11-05',F2:'2026-10-14',F3:'2026-10-06',F4:'2026-11-19'};
+function load(room){try{return localStorage.getItem('ss-start-'+room)}catch(e){return null}}
+function save(room,v){try{localStorage.setItem('ss-start-'+room,v);localStorage.setItem('ss-room',room)}catch(e){}}
+function render(){
+  const room=$('room').value,start=$('start').value||todayISO();
+  $('out').innerHTML=page(room,start,1,4,1)+page(room,start,5,9,2);
+}
+$('room').addEventListener('change',()=>{const r=$('room').value;$('start').value=load(r)||DEF[r]||todayISO();save(r,$('start').value);render()});
+$('start').addEventListener('change',()=>{save($('room').value,$('start').value);render()});
+let r0='F1';try{r0=localStorage.getItem('ss-room')||'F1'}catch(e){}
+if(!ROOMS[r0])r0='F1';
+$('room').value=r0;$('start').value=load(r0)||DEF[r0]||todayISO();
+render();
+}
+</script>
+</body>
+</html>
