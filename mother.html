@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mother Room Schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Same look as the flower room Season Schedule (index.html), but A4 landscape: one month per page, 2 pages.
+   Every job has a tick box, English over Thai. Controls show on screen only. */
+:root{color-scheme:light;--ink:#141414;--mute:#5d6660;--line:#cfd6d1;--g:#0F7A3D;--gl:#e7f3ec;--blue:#1d4ed8;--brown:#8a5a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#eef1ef;color:var(--ink);font:15px/1.4 Sarabun,system-ui,sans-serif;overflow-x:clip}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}
+.bar h1{font-size:22px;margin:0 auto 0 0;line-height:1.1}
+.bar label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+input{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px}
+.hint{flex-basis:100%;font-size:13px;color:var(--mute);margin:0}
+.wrap{overflow-x:auto;padding:18px 12px}
+.page{background:#fff;width:297mm;min-height:210mm;margin:0 auto 18px;padding:7mm;box-shadow:0 1px 5px rgba(0,0,0,.12);display:flex;flex-direction:column}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2.5px solid var(--g);padding-bottom:4px;margin-bottom:5px}
+.head h2{margin:0;font-size:22px;line-height:1.05}
+.head h2 small{display:inline;margin-left:8px;font-size:14px;color:var(--mute);font-weight:600;margin-top:2px}
+.head .meta{font-size:11px;color:var(--mute);text-align:right;line-height:1.3}
+.dn{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;background:var(--g);color:#fff;font-weight:800;font-size:11px;line-height:1.15;padding:2px 0}
+.dn span{display:block;font-weight:600;font-size:9.5px}
+.cg{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--ink);border-left:1px solid var(--ink)}
+.cg>div{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:2px 3px}
+.c.today{background:#fff7d6}
+.c.off{background:#f3f3f3}
+.top{font-weight:800;font-size:15px;line-height:1.05;margin-bottom:1px}
+.j{display:flex;gap:4px;align-items:flex-start;margin:0 0 2px;line-height:1.1}
+.box{flex:none;width:10px;height:10px;border:1.3px solid var(--ink);border-radius:2px;margin-top:2px}
+.j b{display:block;font-size:11.5px;font-weight:700}
+.j em{display:block;font-style:normal;font-size:11px;color:#3d4842}
+.j.cl b{color:var(--g);font-weight:800}
+.j.tp b{color:var(--brown);font-weight:800}
+.j.sp b{color:var(--blue)}
+.j.sw b{color:#b42318;font-weight:800}
+.j.sw{border-top:2px solid #b42318;padding-top:2px}
+.rules{margin-top:5px;border:1.5px solid var(--g);background:var(--gl);border-radius:6px;padding:4px 8px;font-size:10.5px;line-height:1.35;display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.rules b{color:var(--g)}
+.foot{font-size:9.5px;color:var(--mute);margin-top:3px}
+@page{size:A4 landscape;margin:0}
+@media print{
+  body{background:#fff}
+  .bar{display:none!important}
+  .wrap{padding:0;overflow:visible}
+  .page{box-shadow:none;margin:0;width:297mm;height:210mm;overflow:hidden;break-after:page}
+  .page:last-child{break-after:auto}
+  .c.today{background:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media(max-width:600px){.bar h1{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Mother Room Schedule</h1>
+  <label>First month<input type="month" id="month"></label>
+  <p class="hint">Prints as 2 A4 landscape pages (this month and next month). Pick the first month, then press Ctrl+P (Mac: ⌘P). Set margins to "None" or "Default" if asked. Today is highlighted on screen only.</p>
+</div>
+<div class="wrap" id="out"></div>
+
+<script>
+{
+// ===== THE SCHEDULE: change these lines to change the calendar =====
+// every: repeat every N days, counted from "from" (any date that was or will be a job day).
+// day:   repeat every week on this weekday (0 Sun, 1 Mon, 2 Tue, 3 Wed, 4 Thu, 5 Fri, 6 Sat).
+// k: colour on the page (cl green = clones, tp brown = topping, sp blue = spray/drench, plain black otherwise).
+const JOBS=[
+ {en:'Take clones for the flower rooms', th:'ตัดกิ่งชำสำหรับห้องดอก',        every:14, from:'2026-12-17', k:'cl'},
+ {en:'Take clones for new mothers',      th:'ตัดกิ่งชำสำหรับต้นแม่ใหม่',     every:14, from:'2026-12-10', k:'cl'},
+ {en:'Swap mothers (managers pick which)', th:'เปลี่ยนต้นแม่ (ผู้จัดการเลือกต้น)', every:14, from:'2026-12-18', k:'sw'},
+ {en:'Top the mothers',                  th:'ตัดยอดต้นแม่',                  every:10, from:'2026-12-14', k:'tp', notOn:[4]},
+ {en:'Foliar spray',                     th:'ฉีดพ่นทางใบ',                   day:1, k:'sp'},
+ {en:'Root drench (organic)',            th:'ราดโคนต้น (อินทรีย์)',           day:1, k:'sp'},
+ {en:'Pest check',                       th:'ตรวจแมลงและโรค',               every:14, from:'2026-12-08'},
+ {en:'Clean all tables',                 th:'ทำความสะอาดโต๊ะทั้งหมด',        day:4}
+];
+// notOn: weekdays this job must never fall on (topping is never on a clone day, Thursday) -> it moves to the next day.
+// ===================================================================
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MON_TH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],WD_TH=['จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์','อาทิตย์'];
+const DAY=86400000;
+const utc=(y,m,d)=>Date.UTC(y,m,d);
+function todayUTC(){const d=new Date();return utc(d.getFullYear(),d.getMonth(),d.getDate())}
+
+function jobsOn(t){
+  const wd=new Date(t).getUTCDay();
+  return JOBS.filter(j=>{
+    if(j.every){
+      const a=Date.parse(j.from+'T00:00:00Z'),hit=x=>{const n=Math.round((x-a)/DAY);return ((n%j.every)+j.every)%j.every===0};
+      if(!j.notOn)return hit(t);
+      if(j.notOn.indexOf(wd)>=0)return false;
+      if(hit(t))return true;
+      // a job day that fell on a blocked weekday moves forward to the next free day
+      for(let b=1;b<7;b++){const x=t-b*DAY;if(j.notOn.indexOf(new Date(x).getUTCDay())<0)return false;if(hit(x))return true}
+      return false;
+    }
+    return j.day===wd;
+  });
+}
+
+function page(y,m,pg){
+  const first=utc(y,m,1),days=new Date(utc(y,m+1,0)).getUTCDate();
+  const lead=(new Date(first).getUTCDay()+6)%7; // Monday first
+  const cells=Math.ceil((lead+days)/7)*7,today=todayUTC();
+  let g='';
+  for(let i=0;i<cells;i++){
+    const d=i-lead+1;
+    if(d<1||d>days){g+='<div class="c off"></div>';continue}
+    const t=utc(y,m,d);
+    const js=jobsOn(t).map(j=>`<div class="j ${j.k||''}"><span class="box"></span><div><b>${esc(j.en)}</b><em>${esc(j.th)}</em></div></div>`).join('');
+    g+=`<div class="c${t===today?' today':''}"><div class="top">${d}</div>${js}</div>`;
+  }
+  const head=WD.map((w,i)=>`<div>${w}<span>${WD_TH[i]}</span></div>`).join('');
+  return `<section class="page"><div class="head"><h2>Mother Room · ห้องต้นแม่<small>${MON[m]} ${y} · ${MON_TH[m]} ${y+543} — page ${pg} of 2</small></h2>
+  <div class="meta">Tick ☐ each job when done<br>ทำเสร็จแล้วติ๊ก ☐</div></div>
+  <div class="dn">${head}</div>
+  <div class="cg" style="grid-template-rows:repeat(${cells/7},minmax(0,1fr))">${g}</div>
+  ${pg===2?RULES:''}
+  <div class="foot">Green = clones · Red = swap mothers · Brown = topping · Blue = spray and drench</div></section>`;
+}
+
+const RULES=`<div class="rules">
+<div><b>Clone days:</b> the managers say which strains and how many. Always leave a few cuttings on every mother.<br><b>Swap mothers:</b> the managers pick which mothers go: old ones first (red in the Mother room tab = 70+ days), and ones that grow too tall. Take the last cuttings, remove them, put the young ones in, and update the map.<br><b>Foliar spray:</b> leaf feed and plant protection.</div>
+<div><b>วันตัดกิ่งชำ:</b> ผู้จัดการจะบอกว่าตัดสายพันธุ์ไหน กี่กิ่ง ทิ้งกิ่งไว้บนต้นแม่ทุกต้นเสมอ<br><b>เปลี่ยนต้นแม่:</b> ผู้จัดการเลือกต้นที่จะเอาออก: ต้นเก่าก่อน (สีแดงในแท็บห้องต้นแม่ = 70 วันขึ้นไป) และต้นที่สูงเกินไป ตัดกิ่งสุดท้าย เอาออก ใส่ต้นแม่ใหม่ และอัปเดตแผนที่<br><b>ฉีดพ่นทางใบ:</b> อาหารเสริมทางใบและป้องกันโรคแมลง</div>
+</div>`;
+
+function render(){
+  const v=$('month').value||new Date().toISOString().slice(0,7);
+  const [y,m]=v.split('-').map(Number);
+  $('out').innerHTML=page(y,m-1,1)+page(m===12?y+1:y,m%12,2);
+}
+const d0=new Date();$('month').value=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0');
+$('month').addEventListener('change',render);
+render();
+}
+</script>
+</body>
+</html>
