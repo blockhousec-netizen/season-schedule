@@ -79,11 +79,12 @@ const T={
  DR:['Check all drippers','เช็คหัวน้ำหยดทุกจุด'],
  LP:['Deleaf / lollipop','ตัดใบ / ลอลลิป็อป'],
  DL:['Deleaf','ตัดใบ'],
- S1:['Spray: Th, PM, kelp, stack, IPM','ฉีดพ่น'],
- S2:['Spray: kelp, stack, Captain BS','ฉีดพ่น'],
- S3:['Spray: kelp, stack, IPM','ฉีดพ่น'],
- SU:['Spray: Su','ฉีดพ่น'],
- RW:['Spray rockwool: MB','ฉีด MB ที่ร็อควูล'],
+ SB:['Spray: Beauveria (บูเวริน), kelp, stack','ฉีดพ่น: บูเวริน + สาหร่าย + stack'],
+ SC:['Spray: Bacillus (ลาร์มิน่า), kelp, stack','ฉีดพ่น: ลาร์มิน่า + สาหร่าย + stack'],
+ S2:['Spray: kelp, stack, Bacillus (Captain BS / ลาร์มิน่า)','ฉีดพ่น: สาหร่าย + stack + Bacillus'],
+ S3:['Spray: kelp, stack, IPM (Athena)','ฉีดพ่น: สาหร่าย + stack + IPM'],
+ SU:['Spray: sulfur, only if needed (managers check for PM first)','ฉีดกำมะถัน เฉพาะเมื่อจำเป็น (ผู้จัดการเช็คราแป้งก่อน)'],
+ RW:['Drench: Metarhizium (เมทาซาน) at the base of every cube','ราดโคน: เมทาซาน ที่โคนร็อควูลทุกก้อน'],
  F2:['Big fans #2 on','เปิดพัดลมใหญ่ #2'],
  F3:['Big fans #3 on','เปิดพัดลมใหญ่ #3'],
  HO:['HOCl fog','พ่นหมอก HOCl'],
@@ -103,7 +104,7 @@ const T={
  H2:['Flower harvest: target date','วันเป้าหมายเก็บเกี่ยวดอก',1]
 };
 // Day -> job codes. "LC" is F3/F4 only, "UC" is F1/F2 only.
-const DAYS={1:'DR',2:'LP S1',3:'F2 HO LC',6:'S1 LC',7:'FA',8:'HO DR',10:'LP LC',13:'HO LC',14:'SU FB',15:'TW HM DR',16:'F3 HM',17:'RW LC',18:'UC HO',20:'BL LC',21:'LP FA',22:'CD ST DR',23:'S2',24:'HO LC',27:'LC',28:'S3 FB',29:'TW HO DR',31:'RW LC',32:'S3',34:'DL HO LC',35:'FA',36:'DR',38:'LC',39:'HO',41:'DL LC',42:'CK FC',43:'TW DR',44:'HO',45:'LC',48:'DL LC',49:'HO FC',50:'DR',52:'LC',53:'H1 HC',60:'H2'};
+const DAYS={1:'DR',2:'LP SB',3:'F2 LC',4:'HO',6:'SC LC',7:'FA',8:'HO DR',10:'LP LC',13:'HO LC',14:'SU FB',15:'TW HM DR',16:'F3 HM',17:'RW LC',18:'UC HO',20:'BL LC',21:'LP FA',22:'CD ST DR',23:'S2',24:'LC',25:'HO',27:'LC',28:'S3 FB',29:'TW HO DR',31:'RW LC',32:'S3',34:'DL HO LC',35:'FA',36:'DR',38:'LC',39:'HO',41:'DL LC',42:'CK FC',43:'TW DR',44:'HO',45:'LC',48:'DL LC',49:'HO FC',50:'DR',52:'LC',53:'H1 HC',60:'H2'};
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -145,7 +146,7 @@ function page(room,start,w1,w2,pg){
   return `<section class="page"><div class="head"><h2>Flower Room ${room} · ห้องดอก ${room} <small>— weeks ${w1}–${w2} · page ${pg} of 2</small></h2>
   <div class="meta">Day 1: <b>${fmtY(dayDate(start,1))}</b> · WPFF check ${fmt(dayDate(start,53))} · flower harvest target ${fmt(dayDate(start,60))}<br>Tick ☐ each job when done · ทำเสร็จแล้วติ๊ก ☐</div></div>
   <div class="cg" style="grid-template-rows:repeat(${w2-w1+1},auto)">${g}</div>
-  ${pg===2?RULES+'<div class="foot">PPFD and CO₂ targets: CropSalt LED environmental guide. Green = lights and CO₂. Red = harvest.</div>':'<div class="foot">Green = lights and CO₂ (PPFD rules on page 2 · กฎ PPFD อยู่หน้า 2)</div>'}</section>`;
+  ${pg===2?RULES+'<div class="foot">PPFD and CO₂ targets: CropSalt LED environmental guide. Green = lights and CO₂. Red = harvest.</div>':'<div class="foot">Green = lights and CO₂ (PPFD rules on page 2 · กฎ PPFD อยู่หน้า 2) · Sprays/drenches: dose from the bottle label, never mix Beauveria, Bacillus or Metarhizium with IPM or each other, spray at lights-off · ผสมตามฉลาก ห้ามผสมบูเวริน ลาร์มิน่า เมทาซาน กับ IPM หรือกันเอง ฉีดตอนปิดไฟ</div>'}</section>`;
 }
 
 const DEF={F1:'2026-11-05',F2:'2026-10-14',F3:'2026-10-06',F4:'2026-11-19'};
