@@ -77,11 +77,11 @@ const JOBS=[
  // Until 21 Dec: managers run the one-time pest knockdown on these days.
  {en:'Foliar spray',                     th:'ฉีดพ่นทางใบ',                   day:2, k:'sp', until:'2026-12-21'},
  {en:'Root drench',                      th:'ราดโคนต้น',                     day:5, k:'sp', until:'2026-12-21'},
- // From 22 Dec: biologicals, a 2-week cycle (week A Beauveria + Metarhizium, week B Bacillus + Trichoderma).
- {en:'Spray: Beauveria',  th:'ฉีดพ่น: บูเวริน',          every:14, from:'2026-12-22', start:'2026-12-22', k:'sp'},
- {en:'Drench: Metarhizium', th:'ราดโคน: เมทาซาน',           every:14, from:'2026-12-25', start:'2026-12-25', k:'sp'},
- {en:'Spray: Bacillus', th:'ฉีดพ่น: ลาร์มิน่า',        every:14, from:'2026-12-29', start:'2026-12-29', k:'sp'},
- {en:'Drench: Trichoderma',  th:'ราดโคน: ไตรซาน',            every:14, from:'2027-01-01', start:'2027-01-01', k:'sp'},
+ // From 22 Dec: foliar spray every Tuesday, alternating weeks (week A Captain BS + stack, week B IPM + kelp).
+ {en:'Foliar spray: Captain BS (Bacillus) + stack', th:'ฉีดพ่นทางใบ: Captain BS (ลาร์มิน่า) + stack', every:14, from:'2026-12-22', start:'2026-12-22', k:'sp'},
+ {en:'Foliar spray: IPM (Athena) + kelp',          th:'ฉีดพ่นทางใบ: IPM (Athena) + สาหร่าย',      every:14, from:'2026-12-29', start:'2026-12-29', k:'sp'},
+ // Root drench every Friday: Metarhizium for root-zone pests, plus organics.
+ {en:'Root drench: Metarhizium + humic, fulvic, silica', th:'ราดโคน: เมทาซาน + ฮิวมิค ฟูลวิค ซิลิก้า', day:5, start:'2026-12-25', k:'sp'},
  {en:'Pest check',                       th:'ตรวจแมลงและโรค',               every:14, from:'2026-12-08'},
  {en:'Clean all tables',                 th:'ทำความสะอาดโต๊ะทั้งหมด',        day:4}
 ];
@@ -138,8 +138,8 @@ function page(y,m,pg){
 }
 
 const RULES=`<div class="rules">
-<div><b>Clone days:</b> the managers say which strains and how many. Always leave a few cuttings on every mother.<br><b>Swap mothers:</b> the managers pick which mothers go: old ones first (red in the Mother room tab = 70+ days), and ones that grow too tall. Take the last cuttings, remove them, put the young ones in, and update the map.<br><b>Spray/drench:</b> dose from the label, one bottle per tank, mix fresh, spray at lights-off. Pests or mould → tell managers. Triforine only if managers say.</div>
-<div><b>วันตัดกิ่งชำ:</b> ผู้จัดการจะบอกว่าตัดสายพันธุ์ไหน กี่กิ่ง ทิ้งกิ่งไว้บนต้นแม่ทุกต้นเสมอ<br><b>เปลี่ยนต้นแม่:</b> ผู้จัดการเลือกต้นที่จะเอาออก: ต้นเก่าก่อน (สีแดงในแท็บห้องต้นแม่ = 70 วันขึ้นไป) และต้นที่สูงเกินไป ตัดกิ่งสุดท้าย เอาออก ใส่ต้นแม่ใหม่ และอัปเดตแผนที่<br><b>ฉีด/ราด:</b> ผสมตามฉลาก ถังละหนึ่งขวด ผสมใหม่ ฉีดตอนปิดไฟ เจอแมลงหรือรา → แจ้งผู้จัดการ ซาพรอลใช้เมื่อผู้จัดการสั่งเท่านั้น</div>
+<div><b>Clone days:</b> the managers say which strains and how many. Always leave a few cuttings on every mother.<br><b>Swap mothers:</b> the managers pick which mothers go: old ones first (red in the Mother room tab = 70+ days), and ones that grow too tall. Take the last cuttings, remove them, put the young ones in, and update the map.<br><b>Spray/drench:</b> dose from the label, mix only what the calendar says in one tank, mix fresh, spray at lights-off. Never mix Captain BS or Metarhizium with IPM. Pests or mould → tell managers. Triforine only if managers say.</div>
+<div><b>วันตัดกิ่งชำ:</b> ผู้จัดการจะบอกว่าตัดสายพันธุ์ไหน กี่กิ่ง ทิ้งกิ่งไว้บนต้นแม่ทุกต้นเสมอ<br><b>เปลี่ยนต้นแม่:</b> ผู้จัดการเลือกต้นที่จะเอาออก: ต้นเก่าก่อน (สีแดงในแท็บห้องต้นแม่ = 70 วันขึ้นไป) และต้นที่สูงเกินไป ตัดกิ่งสุดท้าย เอาออก ใส่ต้นแม่ใหม่ และอัปเดตแผนที่<br><b>ฉีด/ราด:</b> ผสมตามฉลาก ผสมในถังเดียวกันเฉพาะที่ตารางบอก ผสมใหม่ ฉีดตอนปิดไฟ ห้ามผสม Captain BS หรือเมทาซานกับ IPM เจอแมลงหรือรา → แจ้งผู้จัดการ ซาพรอลใช้เมื่อผู้จัดการสั่งเท่านั้น</div>
 </div>`;
 
 function render(){
